@@ -1,4 +1,5 @@
 name: gds
+# Hardens the variant selected on this branch
 
 on:
   push:
