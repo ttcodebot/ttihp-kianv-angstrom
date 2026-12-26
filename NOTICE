@@ -1,0 +1,5 @@
+KianV Angstroem
+Copyright (c) 2026 Hirosh Dabui
+
+The QSPI memory controller is derived from Hirosh Dabui's Tiny Tapeout
+KianV Sv32 kianv_smem controller (Apache-2.0).

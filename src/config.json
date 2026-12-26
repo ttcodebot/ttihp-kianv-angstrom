@@ -1,0 +1,165 @@
+{
+  "PL_TARGET_DENSITY_PCT": 50,
+  "CLOCK_PERIOD": 25,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
+  "RUN_LINTER": 1,
+  "LINTER_INCLUDE_PDK_MODELS": 1,
+  "CLOCK_PORT": "clk",
+  "meta": {
+    "flow": "Classic",
+    "substituting_steps": {
+      "+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes"
+    }
+  },
+  "MACROS": {
+    "RM_IHPSG13_1P_1024x16_c2_bm_bist": {
+      "instances": {
+        "soc.l1.mem_lo.ram": {
+          "location": [
+            149.48,
+            3.78
+          ],
+          "orientation": "FS"
+        },
+        "soc.l1.mem_hi.ram": {
+          "location": [
+            396.76,
+            3.78
+          ],
+          "orientation": "FS"
+        }
+      },
+      "gds": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_1024x16_c2_bm_bist.gds"
+      ],
+      "lef": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_1024x16_c2_bm_bist.lef"
+      ],
+      "lib": {
+        "*_typ_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_typ_1p20V_25C.lib"
+        ],
+        "*_fast_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_fast_1p32V_m55C.lib"
+        ],
+        "*_slow_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_1024x16_c2_bm_bist_slow_1p08V_125C.lib"
+        ]
+      }
+    },
+    "RM_IHPSG13_1P_256x16_c2_bm_bist": {
+      "instances": {
+        "soc.cpu.tlb.mem_lo.ram": {
+          "location": [
+            149.48,
+            393.12
+          ],
+          "orientation": "N"
+        },
+        "soc.cpu.tlb.mem_hi.ram": {
+          "location": [
+            396.76,
+            393.12
+          ],
+          "orientation": "N"
+        }
+      },
+      "gds": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"
+      ],
+      "lef": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"
+      ],
+      "lib": {
+        "*_typ_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x16_c2_bm_bist_typ_1p20V_25C.lib"
+        ],
+        "*_fast_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x16_c2_bm_bist_fast_1p32V_m55C.lib"
+        ],
+        "*_slow_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x16_c2_bm_bist_slow_1p08V_125C.lib"
+        ]
+      }
+    },
+    "RM_IHPSG13_1P_256x8_c3_bm_bist": {
+      "instances": {
+        "soc.cpu.datapath.registers.mem_lo.ram": {
+          "location": [
+            149.48,
+            520.0
+          ],
+          "orientation": "FS"
+        },
+        "soc.cpu.datapath.registers.mem_hi.ram": {
+          "location": [
+            396.76,
+            520.0
+          ],
+          "orientation": "FS"
+        }
+      },
+      "gds": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x8_c3_bm_bist.gds"
+      ],
+      "lef": [
+        "pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x8_c3_bm_bist.lef"
+      ],
+      "lib": {
+        "*_typ_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x8_c3_bm_bist_typ_1p20V_25C.lib"
+        ],
+        "*_fast_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x8_c3_bm_bist_fast_1p32V_m55C.lib"
+        ],
+        "*_slow_*": [
+          "pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_256x8_c3_bm_bist_slow_1p08V_125C.lib"
+        ]
+      }
+    }
+  },
+  "PDN_MACRO_CONNECTIONS": [
+    "soc.l1.mem_lo.ram VPWR VGND VDD! VSS!",
+    "soc.l1.mem_lo.ram VPWR VGND VDDARRAY! VSS!",
+    "soc.l1.mem_hi.ram VPWR VGND VDD! VSS!",
+    "soc.l1.mem_hi.ram VPWR VGND VDDARRAY! VSS!",
+    "soc.cpu.tlb.mem_lo.ram VPWR VGND VDD! VSS!",
+    "soc.cpu.tlb.mem_lo.ram VPWR VGND VDDARRAY! VSS!",
+    "soc.cpu.tlb.mem_hi.ram VPWR VGND VDD! VSS!",
+    "soc.cpu.tlb.mem_hi.ram VPWR VGND VDDARRAY! VSS!",
+    "soc.cpu.datapath.registers.mem_lo.ram VPWR VGND VDD! VSS!",
+    "soc.cpu.datapath.registers.mem_lo.ram VPWR VGND VDDARRAY! VSS!",
+    "soc.cpu.datapath.registers.mem_hi.ram VPWR VGND VDD! VSS!",
+    "soc.cpu.datapath.registers.mem_hi.ram VPWR VGND VDDARRAY! VSS!"
+  ],
+  "PDN_CFG": "dir::pdn_cfg.tcl",
+  "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
+  "ERROR_ON_PDN_VIOLATIONS": 0,
+  "RUN_MAGIC_DRC": 0,
+  "ERROR_ON_ILLEGAL_OVERLAPS": 0,
+  "RUN_KLAYOUT_XOR": 0,
+  "RUN_KLAYOUT_DRC": 0,
+  "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS": 0,
+  "TOP_MARGIN_MULT": 1,
+  "BOTTOM_MARGIN_MULT": 1,
+  "LEFT_MARGIN_MULT": 6,
+  "RIGHT_MARGIN_MULT": 6,
+  "FP_SIZING": "absolute",
+  "GRT_ALLOW_CONGESTION": 1,
+  "FP_IO_HLENGTH": 2,
+  "FP_IO_VLENGTH": 2,
+  "FP_PDN_VPITCH": 44.96,
+  "FP_PDN_VWIDTH": 2.1,
+  "FP_PDN_VSPACING": 3.52,
+  "FP_PDN_VOFFSET": 6.15,
+  "RUN_CTS": 1,
+  "FP_PDN_MULTILAYER": 0,
+  "MAGIC_DEF_LABELS": 0,
+  "MAGIC_WRITE_LEF_PINONLY": 1,
+  "FP_MACRO_HORIZONTAL_HALO": 4,
+  "FP_MACRO_VERTICAL_HALO": 4,
+  "VERILOG_INCLUDE_DIRS": [
+    "dir::."
+  ]
+}

@@ -1,0 +1,80 @@
+# Tiny Tapeout project information
+project:
+  title:        "KianV Angstroem (area experiment)"      # Project title
+  author:       "Hirosh Dabui (design), Tiny Tapeout (port)"      # Your name
+  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
+  description:  "RV32 Sv32 Linux SoC with IHP SRAM macros"      # One line description of what your project does
+  language:     "SystemVerilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz:     40000000       # Clock frequency in Hz (or 0 if not applicable)
+
+  # How many tiles your design occupies? A single tile is about 202x155 uM.
+  tiles: "3x4"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
+
+  # Your top module name must start with "tt_um_". Make it unique by including your github username:
+  top_module:  "tt_um_kianv_angstrom"
+
+  # List your project's source files here.
+  # Source files must be in ./src and you must list each source file separately, one per line.
+  # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
+  source_files:
+    - "ka/kianv_angstrom_pkg.sv"
+    - "ka/alu.sv"
+    - "ka/branch_condition.sv"
+    - "ka/console_uart.sv"
+    - "ka/control_unit.sv"
+    - "ka/cpu_datapath.sv"
+    - "ka/execution_unit.sv"
+    - "ka/fetch_unit.sv"
+    - "ka/immediate_extend.sv"
+    - "ka/instruction_decoder.sv"
+    - "ka/iterative_shifter.sv"
+    - "ka/kianv_angstrom_cpu.sv"
+    - "ka/kianv_angstrom_soc.sv"
+    - "ka/load_alignment.sv"
+    - "ka/load_store_unit.sv"
+    - "ka/machine_mode_mmio.sv"
+    - "ka/machine_timer.sv"
+    - "ka/qspi_memory_controller.sv"
+    - "ka/register_file.sv"
+    - "ka/soc_address_map.sv"
+    - "ka/store_alignment.sv"
+    - "ka/sv32_tlb.sv"
+    - "ka/unified_cache.sv"
+    - "ihp_srams.sv"
+    - "project.sv"
+
+# The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+# This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
+pinout:
+  # Inputs
+  ui[0]: "config_miso"
+  ui[1]: ""
+  ui[2]: ""
+  ui[3]: "uart_rx"
+  ui[4]: ""
+  ui[5]: ""
+  ui[6]: ""
+  ui[7]: ""
+
+  # Outputs
+  uo[0]: "config_cs_n"
+  uo[1]: "config_sclk"
+  uo[2]: "config_mosi"
+  uo[3]: "halted"
+  uo[4]: "uart_tx"
+  uo[5]: ""
+  uo[6]: ""
+  uo[7]: "mtime_tap"
+
+  # Bidirectional pins
+  uio[0]: "flash_cs_n"
+  uio[1]: "sd0"
+  uio[2]: "sd1"
+  uio[3]: "sck"
+  uio[4]: "sd2"
+  uio[5]: "sd3"
+  uio[6]: "ram_a_cs_n"
+  uio[7]: "ram_b_cs_n"
+
+# Do not change!
+yaml_version: 6
