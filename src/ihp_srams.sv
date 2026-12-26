@@ -40,9 +40,9 @@ endmodule
 module ka_data_sram #(parameter integer AW = 8) (
     input wire clk_i, input wire write_i, input wire [AW-1:0] addr_i,
     input wire [15:0] mask_i, input wire [15:0] wdata_i, output wire [15:0] rdata_o);
-`ifdef KA_12T
+`ifdef KA_CACHE_4K
   RM_IHPSG13_1P_1024x16_c2_bm_bist ram (`PORTS(10, 16));
-`elsif KA_8T
+`elsif KA_CACHE_2K
   RM_IHPSG13_1P_512x16_c2_bm_bist ram (`PORTS(9, 16));
 `else
   RM_IHPSG13_1P_256x16_c2_bm_bist ram (`PORTS(8, 16));
@@ -53,7 +53,7 @@ endmodule
 module ka_tlb_sram #(parameter integer AW = 8) (
     input wire clk_i, input wire write_i, input wire [AW-1:0] addr_i,
     input wire [15:0] wdata_i, output wire [15:0] rdata_o);
-`ifdef KA_6T
+`ifdef KA_TLB_64
   RM_IHPSG13_1P_64x16_c2 ram (
       .A_CLK(clk_i), .A_MEN(1'b1), .A_WEN(write_i), .A_REN(!write_i), .A_DLY(1'b1),
       .A_ADDR(addr_i), .A_DIN(wdata_i), .A_DOUT(rdata_o));

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Select a memory configuration: writes src/variant.vh, src/config.json and the tile size in info.yaml.
 
-usage: gen_variant.py 12T|8T|6T
+usage: gen_variant.py 12T|8T-2K|8T-1K
 """
 import json
 import re
@@ -17,24 +17,25 @@ def X(n):  # power column grid of the SRAM macros
 DATA, TLB, REGS = "soc.l1.mem_%s.ram", "soc.cpu.tlb.mem_%s.ram", "soc.cpu.datapath.registers.mem_%s.ram"
 D4K, D2K, W256, W64, R = "1024x16_c2_bm_bist", "512x16_c2_bm_bist", "256x16_c2_bm_bist", "64x16_c2", "256x8_c3_bm_bist"
 B = 3.78
-PLACE = {
-    "12T": ("3x4", [
+# name: (tiles, cache KB, TLB entries, macro placement)
+VARIANTS = {
+    "12T": ("3x4", 4, 256, [
         (D4K, DATA, [(X(13), B, "FS"), (X(35), B, "FS")]),
-        (W256, TLB, [(X(13), 393.12, "N"), (X(35), 393.12, "N")]),
-        (R, REGS, [(X(13), 520.0, "FS"), (X(35), 520.0, "FS")]),
+        (W256, TLB, [(X(13), 440.0, "N"), (X(35), 440.0, "N")]),
+        (R, REGS, [(X(13), 566.0, "FS"), (X(35), 566.0, "FS")]),
     ]),
-    "8T": ("4x2", [
+    "8T-2K": ("4x2", 2, 64, [
         (D2K, DATA, [(X(10), B, "FS"), (X(32), B, "FS")]),
-        (W256, TLB, [(X(54), B, "FS"), (X(54), 191.18, "N")]),
-        (R, REGS, [(X(10), 223.0, "N"), (X(32), 223.0, "N")]),
+        (W64, TLB, [(X(10), 235.0, "N"), (X(32), 245.0, "N")]),
+        (R, REGS, [(X(54), B, "FS"), (X(54), 235.0, "N")]),
     ]),
-    "6T": ("3x2", [
-        (W256, DATA, [(X(13), B, "FS"), (X(35), B, "FS")]),
-        (R, REGS, [(X(13), 155.0, "N"), (X(35), 155.0, "N")]),
-        (W64, TLB, [(X(13), 231.0, "FS"), (X(35), 231.0, "FS")]),
+    "8T-1K": ("4x2", 1, 256, [
+        (W256, DATA, [(X(10), B, "FS"), (X(32), B, "FS")]),
+        (R, REGS, [(X(10), 226.0, "N"), (X(32), 235.0, "N")]),
+        (W256, TLB, [(X(54), B, "FS"), (X(54), 191.18, "N")]),
     ]),
 }
-tiles, groups = PLACE[v]
+tiles, cache_kb, tlb_entries, groups = VARIANTS[v]
 macros, conns = {}, []
 lib = "pdk_dir::libs.ref/sg13cmos5l_sram"
 corners = (("typ", "1p20V_25C"), ("fast", "1p32V_m55C"), ("slow", "1p08V_125C"))
@@ -58,11 +59,14 @@ cfg.update({
     "PDN_MACRO_CONNECTIONS": conns,
     "CLOCK_PERIOD": 25,
     "PL_TARGET_DENSITY_PCT": 50 if v == "12T" else 80,
-    "FP_MACRO_HORIZONTAL_HALO": 4,
+    "FP_MACRO_HORIZONTAL_HALO": 6,  # no rows in the slots between macro columns
+    "DRT_OPT_ITERS": 24,
     "FP_MACRO_VERTICAL_HALO": 4,
     "VERILOG_INCLUDE_DIRS": ["dir::."],
 })
 json.dump(cfg, open("src/config.json", "w"), indent=2)
-open("src/variant.vh", "w").write(f"// Memory configuration (see gen_variant.py)\n`define KA_{v}\n")
+open("src/variant.vh", "w").write(
+    f"// Memory configuration (see gen_variant.py)\n`define KA_CACHE_{cache_kb}K\n`define KA_TLB_{tlb_entries}\n"
+)
 t = open("info.yaml").read()
 open("info.yaml", "w").write(re.sub(r'(\n  tiles: +)"[^"]*"', rf'\1"{tiles}"', t))

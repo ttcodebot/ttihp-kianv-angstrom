@@ -15,12 +15,17 @@ module tt_um_kianv_angstrom (
     input  wire       clk,
     input  wire       rst_n
 );
-`ifdef KA_12T
-  localparam integer CACHE_BYTES = 4096, TLB_ENTRIES_PER_BANK = 128;
-`elsif KA_8T
-  localparam integer CACHE_BYTES = 2048, TLB_ENTRIES_PER_BANK = 128;
+`ifdef KA_CACHE_4K
+  localparam integer CACHE_BYTES = 4096;
+`elsif KA_CACHE_2K
+  localparam integer CACHE_BYTES = 2048;
 `else
-  localparam integer CACHE_BYTES = 1024, TLB_ENTRIES_PER_BANK = 32;
+  localparam integer CACHE_BYTES = 1024;
+`endif
+`ifdef KA_TLB_64
+  localparam integer TLB_ENTRIES_PER_BANK = 32;
+`else
+  localparam integer TLB_ENTRIES_PER_BANK = 128;
 `endif
 
   wire reboot_req;
