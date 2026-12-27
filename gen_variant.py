@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Select a memory configuration: writes src/variant.vh, src/config.json and the tile size in info.yaml.
 
-usage: gen_variant.py 12T|8T-2K|8T-1K
+usage: gen_variant.py 12T|8T-1K|8T-MIN
 """
 import json
 import re
@@ -21,18 +21,18 @@ B = 3.78
 VARIANTS = {
     "12T": ("3x4", 4, 256, [
         (D4K, DATA, [(X(13), B, "FS"), (X(35), B, "FS")]),
-        (W256, TLB, [(X(13), 440.0, "N"), (X(35), 440.0, "N")]),
-        (R, REGS, [(X(13), 566.0, "FS"), (X(35), 566.0, "FS")]),
-    ]),
-    "8T-2K": ("4x2", 2, 64, [
-        (D2K, DATA, [(X(10), B, "FS"), (X(32), B, "FS")]),
-        (W64, TLB, [(X(10), 235.0, "N"), (X(32), 245.0, "N")]),
-        (R, REGS, [(X(54), B, "FS"), (X(54), 235.0, "N")]),
+        (W256, TLB, [(X(13), 575.0, "N"), (X(35), 588.0, "N")]),
+        (R, REGS, [(X(35), 388.0, "N"), (X(35), 466.0, "FS")]),
     ]),
     "8T-1K": ("4x2", 1, 256, [
         (W256, DATA, [(X(10), B, "FS"), (X(32), B, "FS")]),
-        (R, REGS, [(X(10), 226.0, "N"), (X(32), 235.0, "N")]),
+        (R, REGS, [(X(10), 224.0, "N"), (X(32), 235.0, "N")]),
         (W256, TLB, [(X(54), B, "FS"), (X(54), 191.18, "N")]),
+    ]),
+    "8T-MIN": ("4x2", 1, 64, [
+        (W256, DATA, [(X(32), B, "FS"), (X(54), B, "FS")]),
+        (R, REGS, [(X(32), 235.0, "N"), (X(54), 235.0, "N")]),
+        (W64, TLB, [(X(10), B, "FS"), (X(10), 234.0, "N")]),
     ]),
 }
 tiles, cache_kb, tlb_entries, groups = VARIANTS[v]
@@ -58,9 +58,11 @@ cfg.update({
     "MACROS": macros,
     "PDN_MACRO_CONNECTIONS": conns,
     "CLOCK_PERIOD": 25,
-    "PL_TARGET_DENSITY_PCT": 50 if v == "12T" else 80,
+    "PL_TARGET_DENSITY_PCT": {"12T": 45, "8T-MIN": 58}.get(v, 72),
     "FP_MACRO_HORIZONTAL_HALO": 6,  # no rows in the slots between macro columns
-    "DRT_OPT_ITERS": 24,
+    "DRT_OPT_ITERS": 40,
+    "GRT_ADJUSTMENT": 0.05,
+    "CLOCK_UNCERTAINTY_CONSTRAINT": 0.1,
     "FP_MACRO_VERTICAL_HALO": 4,
     "VERILOG_INCLUDE_DIRS": ["dir::."],
 })

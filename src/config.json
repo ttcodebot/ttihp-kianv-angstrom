@@ -1,5 +1,5 @@
 {
-  "PL_TARGET_DENSITY_PCT": 50,
+  "PL_TARGET_DENSITY_PCT": 45,
   "CLOCK_PERIOD": 25,
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
@@ -53,14 +53,14 @@
         "soc.cpu.tlb.mem_lo.ram": {
           "location": [
             149.48,
-            440.0
+            575.0
           ],
           "orientation": "N"
         },
         "soc.cpu.tlb.mem_hi.ram": {
           "location": [
             396.76,
-            440.0
+            588.0
           ],
           "orientation": "N"
         }
@@ -87,15 +87,15 @@
       "instances": {
         "soc.cpu.datapath.registers.mem_lo.ram": {
           "location": [
-            149.48,
-            566.0
+            396.76,
+            388.0
           ],
-          "orientation": "FS"
+          "orientation": "N"
         },
         "soc.cpu.datapath.registers.mem_hi.ram": {
           "location": [
             396.76,
-            566.0
+            466.0
           ],
           "orientation": "FS"
         }
@@ -162,5 +162,7 @@
   "VERILOG_INCLUDE_DIRS": [
     "dir::."
   ],
-  "DRT_OPT_ITERS": 24
+  "DRT_OPT_ITERS": 40,
+  "GRT_ADJUSTMENT": 0.05,
+  "CLOCK_UNCERTAINTY_CONSTRAINT": 0.1
 }
