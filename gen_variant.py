@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Select a memory configuration: writes src/variant.vh, src/config.json and the tile size in info.yaml.
 
-usage: gen_variant.py 12T|8T-1K|8T-MIN
+usage: gen_variant.py 12T|8T-TLB|8T-CACHE|8T-MIN
 """
 import json
 import re
@@ -24,10 +24,15 @@ VARIANTS = {
         (W256, TLB, [(X(13), 575.0, "N"), (X(35), 588.0, "N")]),
         (R, REGS, [(X(35), 388.0, "N"), (X(35), 466.0, "FS")]),
     ]),
-    "8T-1K": ("4x2", 1, 256, [
-        (W256, DATA, [(X(10), B, "FS"), (X(32), B, "FS")]),
-        (R, REGS, [(X(10), 224.0, "N"), (X(32), 235.0, "N")]),
-        (W256, TLB, [(X(54), B, "FS"), (X(54), 191.18, "N")]),
+    "8T-TLB": ("4x2", 1, 256, [
+        (R, REGS, [(X(10), B, "FS"), (X(10), 226.0, "N")]),
+        (W256, TLB, [(X(32), B, "FS"), (X(32), 191.18, "N")]),
+        (W256, DATA, [(X(54), B, "FS"), (X(54), 191.18, "N")]),
+    ]),
+    "8T-CACHE": ("4x2", 2, 64, [
+        (R, REGS, [(X(10), B, "FS"), (X(10), 226.0, "N")]),
+        (W64, TLB, [(X(32), 245.0, "N"), (X(54), 245.0, "N")]),
+        (D2K, DATA, [(X(32), B, "FS"), (X(54), B, "FS")]),
     ]),
     "8T-MIN": ("4x2", 1, 64, [
         (R, REGS, [(X(10), B, "FS"), (X(10), 226.0, "N")]),
