@@ -30,9 +30,9 @@ VARIANTS = {
         (W256, TLB, [(X(54), B, "FS"), (X(54), 191.18, "N")]),
     ]),
     "8T-MIN": ("4x2", 1, 64, [
-        (W256, DATA, [(X(32), B, "FS"), (X(54), B, "FS")]),
-        (R, REGS, [(X(32), 235.0, "N"), (X(54), 235.0, "N")]),
-        (W64, TLB, [(X(10), B, "FS"), (X(10), 234.0, "N")]),
+        (R, REGS, [(X(10), B, "FS"), (X(10), 226.0, "N")]),
+        (W64, TLB, [(X(32), B, "FS"), (X(32), 245.0, "N")]),
+        (W256, DATA, [(X(54), B, "FS"), (X(54), 191.18, "N")]),
     ]),
 }
 tiles, cache_kb, tlb_entries, groups = VARIANTS[v]
@@ -61,6 +61,7 @@ cfg.update({
     "PL_TARGET_DENSITY_PCT": {"12T": 45, "8T-MIN": 58}.get(v, 72),
     "FP_MACRO_HORIZONTAL_HALO": 6,  # no rows in the slots between macro columns
     "DRT_OPT_ITERS": 40,
+    "DRT_ANTENNA_REPAIR_ITERS": 0,
     "GRT_ADJUSTMENT": 0.05,
     "CLOCK_UNCERTAINTY_CONSTRAINT": 0.1,
     "FP_MACRO_VERTICAL_HALO": 4,
