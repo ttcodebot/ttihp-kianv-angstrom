@@ -26,6 +26,12 @@ VARIANTS = {
         # next to the logic, so that no net has to cross a macro.
         # Right column: the two data SRAMs face each other. Left column: the rest,
         # next to the logic, so that no net has to cross a macro.
+        # Right column: the two data SRAMs face each other. Left column: the rest,
+        # next to the logic, so that no net has to cross a macro.
+        # Right column: the two data SRAMs face each other. Left column: the rest,
+        # next to the logic, so that no net has to cross a macro.
+        # Right column: the two data SRAMs face each other. Left column: the rest,
+        # next to the logic, so that no net has to cross a macro.
         (D4K, DATA, [(X(35), B, "FS"), (X(35), 370.0, "N")]),
         (W256, TLB, [(X(13), B, "FS"), (X(13), 575.0, "N")]),
         (R, REGS, [(X(13), 376.0, "N"), (X(13), 452.0, "FS")]),
@@ -65,12 +71,12 @@ cfg.update({
     "PDN_MACRO_CONNECTIONS": conns,
     "CLOCK_PERIOD": 25,
     "SYNTH_STRATEGY": "AREA 0",  # there is timing to spare
-    "PL_TARGET_DENSITY_PCT": {"12T": 60, "8T-MIN": 58}.get(v, 72),
+    "PL_TARGET_DENSITY_PCT": {"12T": 57, "8T-MIN": 58}.get(v, 72),
     "FP_MACRO_HORIZONTAL_HALO": 6,  # no rows in the slots between macro columns
     # The stripes cross a band that the SRAM LEF obstructs but that has no Metal4 in the GDS;
     # OpenROAD reports it as a short. LVS checks the real power connections.
     "RUN_IRDROP_REPORT": False,
-    "DRT_OPT_ITERS": 40,
+    "DRT_OPT_ITERS": 28,
     "DRT_ANTENNA_REPAIR_ITERS": 0,
     "GRT_ADJUSTMENT": 0.05,
     "CLOCK_UNCERTAINTY_CONSTRAINT": 0.1,
