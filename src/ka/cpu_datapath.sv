@@ -75,17 +75,21 @@ module cpu_datapath #(
       .slt_result_o(slt_result)
   );
 
-  logic [31:0] store_wdata, md_result, md_store;
-  logic [3:0] store_wstrb, md_load_index;
+  logic [31:0] store_wdata, md_store;
+  logic [7:0] md_result;
+  logic [3:0] store_wstrb;
+  logic md_read_rs2;
+  logic [1:0] md_read_index;
   wire amo_write = control_i.state == kianv_angstrom_pkg::AMO_WRITE;
   assign wdata_o = amo_write ? md_store : store_wdata;
   assign wstrb_o = amo_write ? 4'hf : store_wstrb;
 
   muldiv_amo muldiv (
       .clk_i(clk_i),
-      .reset_n_i(reset_n_i),
       .load_i(control_i.state == kianv_angstrom_pkg::MD_LOAD),
       .run_i(control_i.state == kianv_angstrom_pkg::MD_RUN),
+      .write_i(control_i.state == kianv_angstrom_pkg::MD_WRITE),
+      .write_index_i(control_i.slice_index[1:0]),
       .amo_i(decoded_i.amo),
       .store_conditional_i(decoded_i.store_conditional),
       .reservation_match_i(reservation_match_i),
@@ -94,7 +98,8 @@ module cpu_datapath #(
       .read_slice_i(read_slice_o),
       .amo_capture_i(amo_capture_i),
       .rdata_i(rdata_i),
-      .load_index_o(md_load_index),
+      .read_rs2_o(md_read_rs2),
+      .read_index_o(md_read_index),
       .load_done_o(md_load_done_o),
       .run_done_o(md_run_done_o),
       .result_o(md_result),
@@ -163,8 +168,8 @@ module cpu_datapath #(
         read_slice_index = slice_index;
       end
       kianv_angstrom_pkg::MD_LOAD: begin
-        read_reg = md_load_index[2] ? rs2 : rs1;
-        read_slice_index = md_load_index[1:0];
+        read_reg = md_read_rs2 ? rs2 : rs1;
+        read_slice_index = md_read_index;
       end
       kianv_angstrom_pkg::TRAP_RETURN: read_reg = kianv_angstrom_pkg::TRAP_PC_REG;
       kianv_angstrom_pkg::SHIFT_PRIME: begin
@@ -224,7 +229,7 @@ module cpu_datapath #(
       end
       kianv_angstrom_pkg::WRITE_SLT: write_slice = WIDTH'(slice_index == 0 && slt_result);
       kianv_angstrom_pkg::DO_SHIFT: write_slice = shift_slice;
-      kianv_angstrom_pkg::MD_WRITE: write_slice = md_result[slice_index*WIDTH+:WIDTH];
+      kianv_angstrom_pkg::MD_WRITE: write_slice = md_result;
       kianv_angstrom_pkg::LOAD_DATA: write_slice = load_slice;
       kianv_angstrom_pkg::SAVE_TVAL: begin
         case (trap_cause_i)

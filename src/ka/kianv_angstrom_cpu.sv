@@ -164,8 +164,8 @@ module kianv_angstrom_cpu #(
       .trap_cause_i(trap_cause),
       .rdata_o(control_rdata),
       .reserve_i(amo_capture && decoded.load_reserved),
-      .cancel_i(decoded.store_conditional && md_run_done &&
-                control.state == kianv_angstrom_pkg::MD_RUN),
+      .cancel_i(decoded.store_conditional && md_load_done &&
+                control.state == kianv_angstrom_pkg::MD_LOAD),
       .reservation_valid_o(reservation_valid),
       .mmu_enable_o(mmu_enable),
       .timer_irq_enable_o(timer_irq_enable),

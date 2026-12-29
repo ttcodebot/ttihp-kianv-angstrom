@@ -204,11 +204,13 @@ module control_unit #(
       if (ready_i)
         next_state = decoded_i.load_reserved ? kianv_angstrom_pkg::MD_WRITE
                                              : kianv_angstrom_pkg::MD_LOAD;
-      kianv_angstrom_pkg::MD_LOAD: if (md_load_done_i) next_state = kianv_angstrom_pkg::MD_RUN;
-      kianv_angstrom_pkg::MD_RUN:
-      if (md_run_done_i)
-        next_state = decoded_i.amo && !sc_fails_i ? kianv_angstrom_pkg::AMO_WRITE
-                                                  : kianv_angstrom_pkg::MD_WRITE;
+      kianv_angstrom_pkg::MD_LOAD:
+      if (md_load_done_i) begin
+        if (!decoded_i.amo) next_state = kianv_angstrom_pkg::MD_RUN;
+        else if (sc_fails_i) next_state = kianv_angstrom_pkg::MD_WRITE;
+        else next_state = kianv_angstrom_pkg::AMO_WRITE;
+      end
+      kianv_angstrom_pkg::MD_RUN: if (md_run_done_i) next_state = kianv_angstrom_pkg::MD_WRITE;
       kianv_angstrom_pkg::AMO_WRITE: if (ready_i) next_state = kianv_angstrom_pkg::MD_WRITE;
       kianv_angstrom_pkg::WRITE_SLT, kianv_angstrom_pkg::LOAD_DATA, kianv_angstrom_pkg::MD_WRITE: begin
         advance_slice = 1;
