@@ -73,7 +73,9 @@ module muldiv_amo (
       subtract = a_signed && step == LAST;
     end
   end
-  wire signed [33:0] sum = x + (y ^ {34{subtract}}) + 34'(subtract);
+  // The extra low bit feeds the carry in, so this stays a single adder
+  wire [34:0] full_sum = {x, 1'b1} + {y ^ {34{subtract}}, subtract};
+  wire [33:0] sum = full_sum[34:1];
 
   // AMO: a = memory word, b = rs2
   wire amo_unsigned = funct5_i[3];
@@ -127,5 +129,5 @@ module muldiv_amo (
     end
   end
 
-  wire _unused = &{reset_n_i, 1'b0};
+  wire _unused = &{reset_n_i, full_sum[0], 1'b0};
 endmodule
