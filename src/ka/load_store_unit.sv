@@ -13,6 +13,8 @@ module load_store_unit #(
     input logic [31:0] insn_i,
     input logic [1:0] offset_i,
     input logic [WIDTH-1:0] read_slice_i,
+    input logic md_shift_i,
+    input logic [7:0] md_byte_i,
     output logic [31:0] wdata_o,
     output logic [3:0] wstrb_o,
     output logic [4:0] load_rd_o,
@@ -71,7 +73,8 @@ module load_store_unit #(
   );
 
   always_ff @(posedge clk_i) begin
-    if (assembling && byte_complete)
+    if (md_shift_i) wdata_o <= {md_byte_i, wdata_o[31:8]};
+    else if (assembling && byte_complete)
       wdata_o <= kianv_angstrom_pkg::XLEN'({store_data, wdata_o} >> STORE_WIDTH);
   end
 

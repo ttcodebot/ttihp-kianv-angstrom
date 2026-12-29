@@ -24,6 +24,7 @@ module cpu_datapath #(
     input logic amo_capture_i,
     input logic [31:0] rdata_i,
     input logic reservation_match_i,
+    output logic [31:0] md_hi_next_o,
     output logic md_load_done_o,
     output logic md_run_done_o,
 
@@ -75,13 +76,15 @@ module cpu_datapath #(
       .slt_result_o(slt_result)
   );
 
-  logic [31:0] store_wdata, md_store;
+  logic [31:0] store_wdata, md_old;
+  logic md_shift, md_keep_old;
+  logic [7:0] md_byte;
   logic [7:0] md_result;
   logic [3:0] store_wstrb;
   logic md_read_rs2;
   logic [1:0] md_read_index;
   wire amo_write = control_i.state == kianv_angstrom_pkg::AMO_WRITE;
-  assign wdata_o = amo_write ? md_store : store_wdata;
+  assign wdata_o = amo_write && md_keep_old ? md_old : store_wdata;
   assign wstrb_o = amo_write ? 4'hf : store_wstrb;
 
   muldiv_amo muldiv (
@@ -103,7 +106,13 @@ module cpu_datapath #(
       .load_done_o(md_load_done_o),
       .run_done_o(md_run_done_o),
       .result_o(md_result),
-      .store_o(md_store)
+      .b_i(store_wdata),
+      .b_shift_o(md_shift),
+      .b_byte_o(md_byte),
+      .hi_i(addr_i),
+      .hi_next_o(md_hi_next_o),
+      .old_o(md_old),
+      .keep_old_o(md_keep_old)
   );
 
   load_store_unit #(
@@ -117,6 +126,8 @@ module cpu_datapath #(
       .insn_i(insn_i),
       .offset_i(addr_i[1:0]),
       .read_slice_i(read_slice_o),
+      .md_shift_i(md_shift),
+      .md_byte_i(md_byte),
       .wdata_o(store_wdata),
       .wstrb_o(store_wstrb),
       .load_rd_o(load_rd),

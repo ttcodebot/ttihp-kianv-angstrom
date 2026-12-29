@@ -54,6 +54,7 @@ module kianv_angstrom_cpu #(
   logic [31:0] control_rdata;
 
   logic amo_capture, md_load_done, md_run_done;
+  logic [31:0] md_hi_next;
   logic reservation_valid, reservation_match;
   logic [22:0] reservation;
 
@@ -75,6 +76,8 @@ module kianv_angstrom_cpu #(
       .halted_i(halted_o),
       .control_i(control),
       .jalr_i(decoded.jalr),
+      .amo_i(decoded.amo),
+      .md_hi_next_i(md_hi_next),
       .read_slice_i(read_slice),
       .alu_result_i(alu_result),
       .rdata_i(read_data),
@@ -142,6 +145,7 @@ module kianv_angstrom_cpu #(
       .amo_capture_i(amo_capture),
       .rdata_i(read_data),
       .reservation_match_i(reservation_match),
+      .md_hi_next_o(md_hi_next),
       .md_load_done_o(md_load_done),
       .md_run_done_o(md_run_done),
       .tag_write_i(tag_write_i),

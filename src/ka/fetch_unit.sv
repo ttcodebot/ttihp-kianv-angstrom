@@ -12,6 +12,8 @@ module fetch_unit #(
     input logic halted_i,
     input kianv_angstrom_pkg::cpu_control_t control_i,
     input logic jalr_i,
+    input logic amo_i,
+    input logic [31:0] md_hi_next_i,
     input logic [WIDTH-1:0] read_slice_i,
     input logic [WIDTH-1:0] alu_result_i,
     input logic [31:0] rdata_i,
@@ -66,6 +68,9 @@ module fetch_unit #(
           pc_o   <= insert_slice(pc_o, trap_slice);
           addr_o <= insert_slice(addr_o, trap_slice);
         end
+        // Upper product / remainder register of muldiv_amo
+        kianv_angstrom_pkg::MD_LOAD: if (!amo_i) addr_o <= '0;
+        kianv_angstrom_pkg::MD_RUN: addr_o <= md_hi_next_i;
         default: ;
       endcase
     end

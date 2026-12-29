@@ -6,6 +6,9 @@
 // else (operand and result signs, all AMO operations) is done byte by byte on
 // one 8-bit adder while the operands stream in from the register file and the
 // result streams back.
+// Two of the three word registers are borrowed: b is the store data register
+// (which an AMO needs loaded anyway), hi is the address register (idle, except
+// in an AMO, which has no word loop).
 //   mul*, div*, rem*: 10 (load) + 32 + 4 (write) cycles
 
 module muldiv_amo (
@@ -27,9 +30,17 @@ module muldiv_amo (
     output logic load_done_o,
     output logic run_done_o,
     output logic [7:0] result_o,  // rd, one byte
-    output logic [31:0] store_o   // new memory word of an AMO
+    input logic [31:0] b_i,       // store data register
+    output logic b_shift_o,
+    output logic [7:0] b_byte_o,
+    input logic [31:0] hi_i,      // address register
+    output logic [31:0] hi_next_o,
+    output logic [31:0] old_o,    // memory word before an AMO
+    output logic keep_old_o       // min / max: write it back unchanged
 );
-  logic [31:0] a, b, hi_low;
+  logic [31:0] a;
+  wire [31:0] b = b_i;
+  wire [31:0] hi_low = hi_i;
   logic hi_sign;
   wire [32:0] hi = {hi_sign, hi_low};
   logic [3:0] index;  // 0: sign of rs1, 1-4: rs1, 5-8: rs2; data follows a cycle later
@@ -82,7 +93,10 @@ module muldiv_amo (
   end
   // a < b, seen with the last byte of a - b
   wire less = a[31] != read_slice_i[7] ? (funct5_i[3] ? read_slice_i[7] : a[31]) : !byte_sum[8];
-  assign store_o = keep_old ? a : b;
+  assign old_o = a;
+  assign keep_old_o = keep_old;
+  assign b_shift_o = load_b;
+  assign b_byte_o = b_byte;
 
   // Word loop
   wire b_sign = b_signed && b[31];
@@ -92,6 +106,9 @@ module muldiv_amo (
   wire subtract = divide ? !b_sign : a_signed && &step;
   wire [34:0] full_sum = {x, 1'b1} + {y ^ {34{subtract}}, subtract};
   wire [33:0] sum = full_sum[34:1];
+
+  wire [32:0] hi_next = !divide ? sum[33:1] : sum[33] ? shifted : sum[32:0];
+  assign hi_next_o = hi_next[31:0];
 
   always_ff @(posedge clk_i) begin
     if (!load_i) index <= amo_i ? 4'd5 : 4'd0;
@@ -110,7 +127,6 @@ module muldiv_amo (
         b_nonzero <= 1'b0;
       end
       if (load_b) begin
-        b <= {b_byte, b[31:8]};
         if (read_slice_i != 0) b_nonzero <= 1'b1;
         keep_old <= amo_compare && (less ^ funct5_i[2]);  // min keeps the smaller
       end
@@ -120,8 +136,8 @@ module muldiv_amo (
     else if (load_i && !amo_i && index >= 4'd2 && index <= 4'd5) a <= {byte_sum[7:0], a[31:8]};
     else if (run_i) a <= divide ? {a[30:0], !sum[33]} : {sum[0], a[31:1]};
 
-    if (run_i) {hi_sign, hi_low} <= !divide ? sum[33:1] : sum[33] ? shifted : sum[32:0];
-    else if (load_i) {hi_sign, hi_low} <= '0;
+    if (run_i) hi_sign <= hi_next[32];
+    else if (load_i) hi_sign <= 1'b0;
   end
 
   wire _unused = &{full_sum[0], 1'b0};
