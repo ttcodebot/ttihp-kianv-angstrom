@@ -28,6 +28,12 @@ module kianv_angstrom_soc #(
     output logic config_cs_n_o,
     output logic config_sclk_o,
     output logic config_mosi_o,
+    input logic [7:0] pins_i,
+    output logic [7:0] pins_o,
+    output logic [7:0] pins_enable_o,
+    output logic spi_cs_n_o,
+    output logic spi_sclk_o,
+    output logic spi_mosi_o,
     input logic [3:0] dq_i,
     output logic [3:0] dq_o,
     output logic [3:0] dq_oe_o
@@ -40,7 +46,7 @@ module kianv_angstrom_soc #(
   logic [31:0] paddr, wdata, rdata;
   logic [3:0] wstrb;
   logic timer_irq, startup_delay_done;
-  logic uart_select, timer_select, cache_select, nor_select;
+  logic uart_select, timer_select, cache_select, nor_select, io_select;
   logic [24:0] chip_addr;
   wire write = |wstrb;
 
@@ -90,8 +96,28 @@ module kianv_angstrom_soc #(
       .timer_select_o(timer_select),
       .cache_select_o(cache_select),
       .nor_select_o(nor_select),
+      .io_select_o(io_select),
       .access_fault_o(access_fault),
       .chip_addr_o(chip_addr)
+  );
+
+  logic [31:0] io_rdata;
+  device_io devices (
+      .clk_i(clk_i),
+      .reset_n_i(reset_n_i),
+      .valid_i(io_select),
+      .gpio_i(paddr[21]),
+      .word_i(paddr[4:2]),
+      .wdata_i(wdata),
+      .wstrb_i(wstrb),
+      .rdata_o(io_rdata),
+      .pins_i(pins_i),
+      .pins_o(pins_o),
+      .pins_enable_o(pins_enable_o),
+      .spi_miso_i(config_miso_i),
+      .spi_cs_n_o(spi_cs_n_o),
+      .spi_sclk_o(spi_sclk_o),
+      .spi_mosi_o(spi_mosi_o)
   );
 
   logic [31:0] uart_rdata, timer_rdata, cache_rdata;
@@ -136,11 +162,12 @@ module kianv_angstrom_soc #(
       .mtime_tap_o(mtime_tap_o)
   );
 
-  assign ready = cache_ready || uart_select || timer_ready || access_fault;
+  assign ready = cache_ready || uart_select || io_select || timer_ready || access_fault;
   always_comb begin
     rdata = cache_rdata;
     if (timer_select) rdata = timer_rdata;
     if (uart_select) rdata = uart_rdata;
+    if (io_select) rdata = io_rdata;
   end
 
   logic mem_valid, mem_ready;

@@ -120,7 +120,8 @@ module qspi_memory_controller #(
   localparam logic [1:0] LAST_SETUP_STEP = SINGLE_LANE_SETUP ? 2'd3 : 2'd1;
 
   wire [1:0] byte_offset = {!(|wstrb_i[1:0]) && write, !(wstrb_i[0] || wstrb_i[2]) && write};
-  wire [23:0] byte_addr = {1'b0, addr_i[22:2], byte_offset};
+  // Bit 23 is part of the NOR address, but selects the bank of the RAM
+  wire [23:0] byte_addr = {addr_i[24] && addr_i[23], addr_i[22:2], byte_offset};
   wire [2:0] write_lane = {2'd3 - phase_count[2:1] + byte_offset, phase_count[0]};
 
   wire receive = state == QUAD_DATA && !write;
@@ -282,7 +283,8 @@ module qspi_memory_controller #(
         end
         IDLE: begin
           if (initializing || valid_i) begin
-            cs_n_o <= ~(4'b1 << (initializing ? init_bank : addr_i[NOR_BIT:RAM_BANK_BIT]));
+            cs_n_o <= ~(4'b1 << (initializing ? init_bank
+                : {addr_i[NOR_BIT], !addr_i[NOR_BIT] && addr_i[RAM_BANK_BIT]}));
             if (initializing && nor_parameters) phase_count <= NOR_SETUP_LAST;
             else phase_count <= quad_cmd ? QPI_COMMAND_LAST : SPI_BYTE_LAST;
             sclk_en <= !EXTRA_CS_LEAD;

@@ -24,23 +24,28 @@ module console_uart #(
   localparam int PHASE_BITS = $clog2(SAMPLES_PER_BIT);
   localparam integer SAMPLE_HZ = SAMPLES_PER_BIT * BAUD;
   localparam integer SAMPLE_DIV = (CLK_HZ + SAMPLE_HZ / 2) / SAMPLE_HZ;
-  localparam integer DIV_BITS = SAMPLE_DIV < 2 ? 1 : $clog2(SAMPLE_DIV);
+  localparam integer DIV_BITS = 10;
+  wire status_selected = addr_i[4];
+  wire divider_selected = addr_i[4:2] == 3'd3;
+  wire data_selected = addr_i[4:2] == 3'd0;
   logic [DIV_BITS-1:0] divider;
-  wire sample_tick = divider == DIV_BITS'(SAMPLE_DIV - 1);
+  logic [DIV_BITS-1:0] divider_last;  // offset 12: clocks per 1/8 bit, minus 1
+  wire sample_tick = divider == divider_last;
 
   always_ff @(posedge clk_i) begin
-    if (!reset_n_i || sample_tick) divider <= '0;
+    if (!reset_n_i) divider_last <= DIV_BITS'(SAMPLE_DIV - 1);
+    else if (valid_i && divider_selected && &wstrb_i[1:0]) divider_last <= wdata_i[DIV_BITS-1:0];
+    if (!reset_n_i || sample_tick || (valid_i && divider_selected)) divider <= '0;
     else divider <= divider + 1'b1;
   end
 
-  wire status_selected = addr_i[4];
-  wire rx_data_read = valid_i && !status_selected && !(|wstrb_i);
+  wire rx_data_read = valid_i && data_selected && !(|wstrb_i);
   wire status_read = valid_i && status_selected && !(|wstrb_i);
 
   logic [PHASE_BITS-1:0] tx_phase;
   logic [10:0] tx_frame;
   wire tx_empty = tx_frame == 0;
-  wire tx_load = valid_i && !status_selected && wstrb_i[0] && tx_empty;
+  wire tx_load = valid_i && data_selected && wstrb_i[0] && tx_empty;
   wire tx_shift = sample_tick && &tx_phase && !tx_empty;
 
   always_ff @(posedge clk_i) begin

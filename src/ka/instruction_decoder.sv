@@ -22,6 +22,10 @@ module instruction_decoder (
   assign funct3 = insn_i[14:12];
   assign funct7 = insn_i[31:25];
   assign base_op = funct7 == 0;
+  logic muldiv;
+  assign muldiv = opcode == kianv_angstrom_pkg::OP && funct7 == 7'h01;
+  logic [4:0] funct5;
+  assign funct5 = insn_i[31:27];
   assign alternate = funct7 == ALT_FUNCT7;
   assign su_gpr_window = opcode == kianv_angstrom_pkg::SYSTEM &&
                               funct7 == kianv_angstrom_pkg::SU_GPR_CSR_PREFIX;
@@ -48,7 +52,11 @@ module instruction_decoder (
     decoded_o.lui = opcode == kianv_angstrom_pkg::LUI;
     decoded_o.auipc = opcode == kianv_angstrom_pkg::AUIPC;
     decoded_o.fence = opcode == kianv_angstrom_pkg::FENCE;
-    decoded_o.reg_op = opcode == kianv_angstrom_pkg::OP;
+    decoded_o.muldiv = muldiv;
+    decoded_o.amo = opcode == kianv_angstrom_pkg::AMO;
+    decoded_o.load_reserved = decoded_o.amo && funct5 == 5'h02;
+    decoded_o.store_conditional = decoded_o.amo && funct5 == 5'h03;
+    decoded_o.reg_op = opcode == kianv_angstrom_pkg::OP && !muldiv;
     decoded_o.arithmetic = decoded_o.reg_op || opcode == kianv_angstrom_pkg::OP_IMM;
 
     decoded_o.shift = decoded_o.arithmetic && funct3[1:0] == kianv_angstrom_pkg::SLL[1:0];
@@ -87,9 +95,12 @@ module instruction_decoder (
         if (funct3 == kianv_angstrom_pkg::SRL_SRA) legal_o = legal_o && (base_op || alternate);
       end
       kianv_angstrom_pkg::OP[6:2]: begin
-        legal_o = legal_o && (base_op || (alternate && alternate_op));
+        legal_o = legal_o && (base_op || muldiv || (alternate && alternate_op));
       end
       kianv_angstrom_pkg::FENCE[6:2]: legal_o = legal_o && funct3 <= 1;
+      kianv_angstrom_pkg::AMO[6:2]:
+      legal_o = legal_o && funct3 == kianv_angstrom_pkg::MEM_WORD &&
+          (funct5[1:0] == 0 || (funct5[4:2] == 0 && (funct5 != 5'h02 || insn_i[24:20] == 0)));
       default: legal_o = 0;
     endcase
   end

@@ -21,6 +21,12 @@ module cpu_datapath #(
     output logic [WIDTH-1:0] alu_result_o,
     output logic [31:0] wdata_o,
     output logic [3:0] wstrb_o,
+    input logic amo_capture_i,
+    input logic [31:0] rdata_i,
+    input logic reservation_match_i,
+    output logic md_load_done_o,
+    output logic md_run_done_o,
+
     input logic tag_write_i,
     input logic [6:0] tag_addr_i,
     input logic [15:0] tag_wdata_i,
@@ -69,6 +75,32 @@ module cpu_datapath #(
       .slt_result_o(slt_result)
   );
 
+  logic [31:0] store_wdata, md_result, md_store;
+  logic [3:0] store_wstrb, md_load_index;
+  wire amo_write = control_i.state == kianv_angstrom_pkg::AMO_WRITE;
+  assign wdata_o = amo_write ? md_store : store_wdata;
+  assign wstrb_o = amo_write ? 4'hf : store_wstrb;
+
+  muldiv_amo muldiv (
+      .clk_i(clk_i),
+      .reset_n_i(reset_n_i),
+      .load_i(control_i.state == kianv_angstrom_pkg::MD_LOAD),
+      .run_i(control_i.state == kianv_angstrom_pkg::MD_RUN),
+      .amo_i(decoded_i.amo),
+      .store_conditional_i(decoded_i.store_conditional),
+      .reservation_match_i(reservation_match_i),
+      .funct3_i(funct3),
+      .funct5_i(insn_i[31:27]),
+      .read_slice_i(read_slice_o),
+      .amo_capture_i(amo_capture_i),
+      .rdata_i(rdata_i),
+      .load_index_o(md_load_index),
+      .load_done_o(md_load_done_o),
+      .run_done_o(md_run_done_o),
+      .result_o(md_result),
+      .store_o(md_store)
+  );
+
   load_store_unit #(
       .WIDTH(WIDTH)
   ) load_store (
@@ -80,8 +112,8 @@ module cpu_datapath #(
       .insn_i(insn_i),
       .offset_i(addr_i[1:0]),
       .read_slice_i(read_slice_o),
-      .wdata_o(wdata_o),
-      .wstrb_o(wstrb_o),
+      .wdata_o(store_wdata),
+      .wstrb_o(store_wstrb),
       .load_rd_o(load_rd),
       .load_slice_o(load_slice),
       .insn_slice_o(insn_slice),
@@ -130,6 +162,10 @@ module cpu_datapath #(
         read_reg = rs2;
         read_slice_index = slice_index;
       end
+      kianv_angstrom_pkg::MD_LOAD: begin
+        read_reg = md_load_index[2] ? rs2 : rs1;
+        read_slice_index = md_load_index[1:0];
+      end
       kianv_angstrom_pkg::TRAP_RETURN: read_reg = kianv_angstrom_pkg::TRAP_PC_REG;
       kianv_angstrom_pkg::SHIFT_PRIME: begin
         if (control_i.read_shamt) begin
@@ -171,7 +207,8 @@ module cpu_datapath #(
       kianv_angstrom_pkg::LOAD_DATA: write_reg = {machine_mode_i, load_rd};
       kianv_angstrom_pkg::SAVE_TVAL: write_reg = kianv_angstrom_pkg::TRAP_TVAL_REG;
       kianv_angstrom_pkg::SAVE_PC: write_reg = kianv_angstrom_pkg::TRAP_PC_REG;
-      kianv_angstrom_pkg::DO_SHIFT, kianv_angstrom_pkg::WRITE_SLT: write = 1;
+      kianv_angstrom_pkg::DO_SHIFT, kianv_angstrom_pkg::WRITE_SLT, kianv_angstrom_pkg::MD_WRITE:
+      write = 1;
       default: write = 0;
     endcase
   end
@@ -187,6 +224,7 @@ module cpu_datapath #(
       end
       kianv_angstrom_pkg::WRITE_SLT: write_slice = WIDTH'(slice_index == 0 && slt_result);
       kianv_angstrom_pkg::DO_SHIFT: write_slice = shift_slice;
+      kianv_angstrom_pkg::MD_WRITE: write_slice = md_result[slice_index*WIDTH+:WIDTH];
       kianv_angstrom_pkg::LOAD_DATA: write_slice = load_slice;
       kianv_angstrom_pkg::SAVE_TVAL: begin
         case (trap_cause_i)
@@ -221,7 +259,8 @@ module cpu_datapath #(
       .wdata_i(write_slice),
       .rdata_o(read_slice_o),
       .tag_select_i(control_i.state == kianv_angstrom_pkg::FETCH ||
-                    control_i.state == kianv_angstrom_pkg::MEMORY),
+                    control_i.state == kianv_angstrom_pkg::MEMORY ||
+                    control_i.state == kianv_angstrom_pkg::AMO_READ || amo_write),
       .tag_write_i(tag_write_i),
       .tag_addr_i(tag_addr_i),
       .tag_wdata_i(tag_wdata_i),

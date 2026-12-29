@@ -19,7 +19,12 @@ module control_unit #(
     output kianv_angstrom_pkg::cpu_control_t control_o,
     output logic machine_mode_o,
     output logic halted_o,
-    output logic [4:0] trap_cause_o
+    output logic [4:0] trap_cause_o,
+
+    input logic md_load_done_i,
+    input logic md_run_done_i,
+    input logic sc_fails_i,
+    output logic amo_capture_o
 );
 
   kianv_angstrom_pkg::cpu_state_t state, next_state;
@@ -61,7 +66,9 @@ module control_unit #(
   logic check_target;
   logic save_pc_done;
   logic return_done;
-  assign data_access       = decoded_i.load || decoded_i.store;
+  assign data_access       = decoded_i.load || decoded_i.store || decoded_i.amo;
+  logic store_like;
+  assign store_like        = decoded_i.store || (decoded_i.amo && !decoded_i.load_reserved);
   assign jump              = decoded_i.jal || decoded_i.jalr;
   assign compare_branch    = decoded_i.branch && !compute_branch_target;
   assign read_operand_pair = reg_pair_op && !compute_branch_target;
@@ -75,12 +82,15 @@ module control_unit #(
                     slice_index != SLICE_INDEX_WIDTH'(SHAMT_SLICES - 1);
 
   assign valid_o = reset_n_i && !halted_o &&
-                   (state == kianv_angstrom_pkg::FETCH || state == kianv_angstrom_pkg::MEMORY);
+                   (state == kianv_angstrom_pkg::FETCH || state == kianv_angstrom_pkg::MEMORY ||
+                    state == kianv_angstrom_pkg::AMO_READ || state == kianv_angstrom_pkg::AMO_WRITE);
   assign fetch_o = state == kianv_angstrom_pkg::FETCH;
 
   logic bus_success;
   assign bus_success = ready_i && !access_fault_i && !tlb_miss_i && valid_o;
-  assign control_o.capture_read = bus_success && (fetch_o ? !timer_pending : !decoded_i.store);
+  assign control_o.capture_read = bus_success && (fetch_o ? !timer_pending
+      : state == kianv_angstrom_pkg::MEMORY && !decoded_i.store);
+  assign amo_capture_o = bus_success && state == kianv_angstrom_pkg::AMO_READ;
   assign control_o.state = state;
   assign control_o.slice_index = BIT_INDEX_WIDTH'(slice_index);
   assign control_o.next_slice_index = BIT_INDEX_WIDTH'(next_slice_index);
@@ -114,12 +124,12 @@ module control_unit #(
       kianv_angstrom_pkg::CHECK_ADDRESS: begin
         trap_requested = data_access ? status_i.data_misaligned : status_i.target_misaligned;
         if (!data_access) trap_reason = kianv_angstrom_pkg::FETCH_MISALIGNED;
-        else if (decoded_i.store) trap_reason = kianv_angstrom_pkg::STORE_MISALIGNED;
+        else if (store_like) trap_reason = kianv_angstrom_pkg::STORE_MISALIGNED;
         else trap_reason = kianv_angstrom_pkg::LOAD_MISALIGNED;
       end
-      kianv_angstrom_pkg::MEMORY: begin
+      kianv_angstrom_pkg::MEMORY, kianv_angstrom_pkg::AMO_READ, kianv_angstrom_pkg::AMO_WRITE: begin
         trap_requested = ready_i && memory_fault;
-        if (decoded_i.store)
+        if (store_like)
           trap_reason = tlb_miss_i ? kianv_angstrom_pkg::STORE_MISS : kianv_angstrom_pkg::STORE_FAULT;
         else
           trap_reason = tlb_miss_i ? kianv_angstrom_pkg::LOAD_MISS : kianv_angstrom_pkg::LOAD_FAULT;
@@ -150,6 +160,7 @@ module control_unit #(
         else if (su_gpr_transfer) next_state = kianv_angstrom_pkg::EXECUTE;
         else if (decoded_i.fence) next_state = kianv_angstrom_pkg::ADVANCE_PC;
         else if (decoded_i.shift) next_state = kianv_angstrom_pkg::SHIFT_PRIME;
+        else if (decoded_i.muldiv) next_state = kianv_angstrom_pkg::MD_LOAD;
         else if (reg_pair_op) next_state = kianv_angstrom_pkg::READ_RS1;
         else next_state = kianv_angstrom_pkg::EXECUTE;
       end
@@ -161,7 +172,8 @@ module control_unit #(
         else if (read_operand_pair) next_state = kianv_angstrom_pkg::READ_RS1;
       end
       kianv_angstrom_pkg::CHECK_ADDRESS: begin
-        if (decoded_i.store) next_state = kianv_angstrom_pkg::STORE_PRIME;
+        if (decoded_i.amo) next_state = kianv_angstrom_pkg::AMO_READ;
+        else if (decoded_i.store) next_state = kianv_angstrom_pkg::STORE_PRIME;
         else if (decoded_i.load) next_state = kianv_angstrom_pkg::MEMORY;
         else next_state = kianv_angstrom_pkg::ADVANCE_PC;
       end
@@ -188,7 +200,17 @@ module control_unit #(
           else next_state = kianv_angstrom_pkg::LOAD_DATA;
         end
       end
-      kianv_angstrom_pkg::WRITE_SLT, kianv_angstrom_pkg::LOAD_DATA: begin
+      kianv_angstrom_pkg::AMO_READ:
+      if (ready_i)
+        next_state = decoded_i.load_reserved ? kianv_angstrom_pkg::MD_WRITE
+                                             : kianv_angstrom_pkg::MD_LOAD;
+      kianv_angstrom_pkg::MD_LOAD: if (md_load_done_i) next_state = kianv_angstrom_pkg::MD_RUN;
+      kianv_angstrom_pkg::MD_RUN:
+      if (md_run_done_i)
+        next_state = decoded_i.amo && !sc_fails_i ? kianv_angstrom_pkg::AMO_WRITE
+                                                  : kianv_angstrom_pkg::MD_WRITE;
+      kianv_angstrom_pkg::AMO_WRITE: if (ready_i) next_state = kianv_angstrom_pkg::MD_WRITE;
+      kianv_angstrom_pkg::WRITE_SLT, kianv_angstrom_pkg::LOAD_DATA, kianv_angstrom_pkg::MD_WRITE: begin
         advance_slice = 1;
         if (last_slice) next_state = kianv_angstrom_pkg::ADVANCE_PC;
       end

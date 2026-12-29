@@ -15,6 +15,9 @@ module machine_mode_mmio (
     input logic [31:0] wdata_i,
     input logic [4:0] trap_cause_i,
     output logic [31:0] rdata_o,
+    input logic reserve_i,
+    input logic cancel_i,
+    output logic reservation_valid_o,
     output logic mmu_enable_o,
     output logic timer_irq_enable_o,
     output logic reboot_req_o,
@@ -29,6 +32,7 @@ module machine_mode_mmio (
   localparam int SET_RESERVATION = 3, CLEAR_RESERVATION = 4;
 
   logic lr_reservation_valid;
+  assign reservation_valid_o = lr_reservation_valid;
   logic [3:0] vpn_high;
   logic control_write;
   logic status_write;
@@ -58,6 +62,8 @@ module machine_mode_mmio (
 
       if (ready_i && !machine_mode_i && (|wstrb_i) && !access_fault_i && !tlb_miss_i)
         lr_reservation_valid <= 0;
+      if (cancel_i) lr_reservation_valid <= 0;
+      if (reserve_i) lr_reservation_valid <= 1;
     end
   end
 

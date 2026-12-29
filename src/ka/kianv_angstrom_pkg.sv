@@ -20,7 +20,8 @@ package kianv_angstrom_pkg;
                          BRANCH = 7'h63,
                          JALR   = 7'h67,
                          JAL    = 7'h6f,
-                         SYSTEM = 7'h73;
+                         SYSTEM = 7'h73,
+                         AMO    = 7'h2f;
 
   localparam logic [2:0] ADD_SUB = 3'b000,
                          SLL     = 3'b001,
@@ -71,6 +72,7 @@ package kianv_angstrom_pkg;
     logic reg_op, arithmetic, shift, slt, subtract;
     logic lui, auipc, fence;
     logic mret, read_su_gpr, write_su_gpr;
+    logic muldiv, amo, load_reserved, store_conditional;
   } decode_t;
 
   typedef enum logic [4:0] {
@@ -91,7 +93,12 @@ package kianv_angstrom_pkg;
     SAVE_TVAL,
     SAVE_PC,
     TRAP_RETURN,
-    STORE_READ
+    STORE_READ,
+    AMO_READ,
+    MD_LOAD,
+    MD_RUN,
+    AMO_WRITE,
+    MD_WRITE
   } cpu_state_t;
 
   typedef struct packed {

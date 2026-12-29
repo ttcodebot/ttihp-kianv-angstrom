@@ -53,6 +53,10 @@ module kianv_angstrom_cpu #(
   logic [19:0] tlb_fill_vpn;
   logic [31:0] control_rdata;
 
+  logic amo_capture, md_load_done, md_run_done;
+  logic reservation_valid, reservation_match;
+  logic [22:0] reservation;
+
   logic control_select;
   assign control_select = request && machine_mode_o && !fetch_o &&
                           vaddr[31:4] == CONTROL_BASE[31:4];
@@ -109,7 +113,11 @@ module kianv_angstrom_cpu #(
       .control_o(control),
       .machine_mode_o(machine_mode_o),
       .halted_o(halted_o),
-      .trap_cause_o(trap_cause)
+      .trap_cause_o(trap_cause),
+      .md_load_done_i(md_load_done),
+      .md_run_done_i(md_run_done),
+      .sc_fails_i(decoded.store_conditional && !reservation_match),
+      .amo_capture_o(amo_capture)
   );
 
   cpu_datapath #(
@@ -123,7 +131,7 @@ module kianv_angstrom_cpu #(
       .control_i(control),
       .decoded_i(decoded),
       .status_o(status),
-      .immediate_i(immediate),
+      .immediate_i(decoded.amo ? '0 : immediate),
       .insn_i(insn),
       .pc_slice_i(pc[DATAPATH_WIDTH-1:0]),
       .addr_i(vaddr),
@@ -131,6 +139,11 @@ module kianv_angstrom_cpu #(
       .alu_result_o(alu_result),
       .wdata_o(wdata_o),
       .wstrb_o(wstrb_o),
+      .amo_capture_i(amo_capture),
+      .rdata_i(read_data),
+      .reservation_match_i(reservation_match),
+      .md_load_done_o(md_load_done),
+      .md_run_done_o(md_run_done),
       .tag_write_i(tag_write_i),
       .tag_addr_i(tag_addr_i),
       .tag_wdata_i(tag_wdata_i),
@@ -150,6 +163,10 @@ module kianv_angstrom_cpu #(
       .wdata_i(wdata_o),
       .trap_cause_i(trap_cause),
       .rdata_o(control_rdata),
+      .reserve_i(amo_capture && decoded.load_reserved),
+      .cancel_i(decoded.store_conditional && md_run_done &&
+                control.state == kianv_angstrom_pkg::MD_RUN),
+      .reservation_valid_o(reservation_valid),
       .mmu_enable_o(mmu_enable),
       .timer_irq_enable_o(timer_irq_enable),
       .reboot_req_o(reboot_req_o),
@@ -160,7 +177,18 @@ module kianv_angstrom_cpu #(
   );
 
   logic [1:0] data_access;
-  assign data_access = (|wstrb_o) ? ACCESS_STORE : ACCESS_LOAD;
+  // An AMO needs write permission before its read
+  assign data_access = (|wstrb_o) || (decoded.amo && !decoded.load_reserved)
+      ? ACCESS_STORE : ACCESS_LOAD;
+
+  wire [22:0] amo_word = {paddr_o[31], paddr_o[23:2]};
+  always_ff @(posedge clk_i) begin
+    if (amo_capture) begin
+      if (decoded.load_reserved) reservation <= amo_word;
+      reservation_match <= reservation_valid && reservation == amo_word;
+    end
+  end
+
   sv32_tlb #(
       .ENTRIES_PER_BANK(TLB_ENTRIES_PER_BANK)
   ) tlb (

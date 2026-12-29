@@ -35,6 +35,9 @@ module tt_um_kianv_angstrom (
     else release_pipe <= {release_pipe[1:0], 1'b1};
   wire reset_n = &release_pipe;
 
+  wire [7:0] soc_out, gpio_out, gpio_enable;
+  wire config_cs_n, config_sclk, config_mosi, spi_cs_n, spi_sclk, spi_mosi;
+
   wire sclk_en;
   wire [3:0] select_n, dq_out, dq_oe;
   wire [3:0] dq_in = {uio_in[5:4], uio_in[2:1]};
@@ -47,21 +50,32 @@ module tt_um_kianv_angstrom (
       .clk_i(clk),
       .reset_n_i(reset_n),
       .rx_i(ui_in[3]),
-      .tx_o(uo_out[4]),
-      .halted_o(uo_out[3]),
+      .tx_o(soc_out[4]),
+      .halted_o(soc_out[3]),
       .reboot_req_o(reboot_req),
       .sclk_en_o(sclk_en),
-      .mtime_tap_o(uo_out[7]),
+      .mtime_tap_o(soc_out[7]),
       .cs_n_o(select_n),
       .dq_i(dq_in),
       .dq_o(dq_out),
       .dq_oe_o(dq_oe),
-      .config_miso_i(ui_in[0]),
-      .config_cs_n_o(uo_out[0]),
-      .config_sclk_o(uo_out[1]),
-      .config_mosi_o(uo_out[2])
+      .config_miso_i(ui_in[2]),
+      .config_cs_n_o(config_cs_n),
+      .config_sclk_o(config_sclk),
+      .config_mosi_o(config_mosi),
+      .pins_i(ui_in),
+      .pins_o(gpio_out),
+      .pins_enable_o(gpio_enable),
+      .spi_cs_n_o(spi_cs_n),
+      .spi_sclk_o(spi_sclk),
+      .spi_mosi_o(spi_mosi)
   );
-  assign uo_out[6:5] = 2'b0;
+  // The firmware's bit-banged SPI and the SPI block share the pins
+  assign soc_out[0] = config_cs_n && spi_cs_n;
+  assign soc_out[1] = config_sclk || spi_sclk;
+  assign soc_out[2] = spi_cs_n ? config_mosi : spi_mosi;
+  assign soc_out[6:5] = 2'b0;
+  assign uo_out = (gpio_out & gpio_enable) | (soc_out & ~gpio_enable);
 
   // Pad registers, as in boards/common/qspi_pads.sv
   reg [3:0] drive, value, cs_n;
@@ -76,5 +90,5 @@ module tt_um_kianv_angstrom (
   assign uio_out = {cs_n[1], cs_n[0], value[3:2], sclk, value[1:0], cs_n[2]};
   assign uio_oe  = {2'b11, drive[3:2], 1'b1, drive[1:0], 1'b1};
 
-  wire _unused = &{ena, ui_in[7:4], ui_in[2:1], uio_in[7:6], uio_in[3], uio_in[0], cs_n[3], 1'b0};
+  wire _unused = &{ena, uio_in[7:6], uio_in[3], uio_in[0], cs_n[3], 1'b0};
 endmodule

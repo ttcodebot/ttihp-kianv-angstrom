@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified for IHP SRAM: one single-port RAM, at most 32 bits per entry.
 //  - The staged VPN bits wait in flip-flops until the fill writes the entry.
-//  - Only 16 MiB of RAM and 8 MiB of NOR are reachable while translating, so
+//  - Only 16 MiB of RAM, NOR and devices are reachable while translating, so
 //    the PPN is kept as {window, 12 bits}. Any other PPN reads back as page 0,
 //    which the address map faults just the same.
 //  - Fetch entries need only X, data entries only {W, R}.
@@ -59,8 +59,9 @@ module sv32_tlb #(
     end
   end
 
-  wire fill_ram = fill_ppn_i[19:12] == 8'h80;
-  wire fill_nor = fill_ppn_i[19:11] == 9'h040;
+  wire fill_io = fill_ppn_i[19:12] == 8'h10;  // window code 3
+  wire fill_ram = fill_ppn_i[19:12] == 8'h80 || fill_io;
+  wire fill_nor = fill_ppn_i[19:12] == 8'h20 || fill_io;
   wire [1:0] fill_allowed = clearing ? 2'b0
       : fill_instruction_i ? {1'b0, fill_permissions_i[0]} : fill_permissions_i[2:1];
   wire [ENTRY_BITS-1:0] fill_entry = {
@@ -90,7 +91,8 @@ module sv32_tlb #(
   wire [11:0] ppn_low;
   wire [1:0] allowed;
   assign {tag, in_nor, in_ram, ppn_low, megapage, allowed} = rdata[ENTRY_BITS-1:0];
-  wire [19:0] ppn = {in_ram, 1'b0, in_nor, 5'b0, ppn_low};
+  wire in_io = in_ram && in_nor;
+  wire [19:0] ppn = {in_ram && !in_io, 1'b0, in_nor && !in_io, in_io, 4'b0, ppn_low};
   wire permitted = access_type_i == STORE ? allowed[1] : allowed[0];
 
   assign ready_o = valid_i && (!translate_i || (probe_pending && !flush_i));
