@@ -17,7 +17,7 @@
       "instances": {
         "soc.l1.mem_lo.ram": {
           "location": [
-            149.48,
+            396.76,
             3.78
           ],
           "orientation": "FS"
@@ -25,9 +25,9 @@
         "soc.l1.mem_hi.ram": {
           "location": [
             396.76,
-            3.78
+            370.0
           ],
-          "orientation": "FS"
+          "orientation": "N"
         }
       },
       "gds": [
@@ -53,14 +53,14 @@
         "soc.cpu.tlb.mem_lo.ram": {
           "location": [
             149.48,
-            488.0
+            3.78
           ],
-          "orientation": "N"
+          "orientation": "FS"
         },
         "soc.cpu.tlb.mem_hi.ram": {
           "location": [
-            396.76,
-            488.0
+            149.48,
+            575.0
           ],
           "orientation": "N"
         }
@@ -88,14 +88,14 @@
         "soc.cpu.datapath.registers.mem_lo.ram": {
           "location": [
             149.48,
-            608.0
+            376.0
           ],
-          "orientation": "FS"
+          "orientation": "N"
         },
         "soc.cpu.datapath.registers.mem_hi.ram": {
           "location": [
-            396.76,
-            608.0
+            149.48,
+            452.0
           ],
           "orientation": "FS"
         }

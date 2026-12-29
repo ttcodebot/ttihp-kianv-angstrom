@@ -20,9 +20,15 @@ B = 3.78
 # name: (tiles, cache KB, TLB entries, macro placement)
 VARIANTS = {
     "12T": ("3x4", 4, 256, [
-        (D4K, DATA, [(X(13), B, "FS"), (X(35), B, "FS")]),
-        (W256, TLB, [(X(13), 488.0, "N"), (X(35), 488.0, "N")]),
-        (R, REGS, [(X(13), 608.0, "FS"), (X(35), 608.0, "FS")]),
+        # Right column: the two data SRAMs face each other. Left column: the rest,
+        # next to the logic, so that no net has to cross a macro.
+        # Right column: the two data SRAMs face each other. Left column: the rest,
+        # next to the logic, so that no net has to cross a macro.
+        # Right column: the two data SRAMs face each other. Left column: the rest,
+        # next to the logic, so that no net has to cross a macro.
+        (D4K, DATA, [(X(35), B, "FS"), (X(35), 370.0, "N")]),
+        (W256, TLB, [(X(13), B, "FS"), (X(13), 575.0, "N")]),
+        (R, REGS, [(X(13), 376.0, "N"), (X(13), 452.0, "FS")]),
     ]),
     "8T-1K": ("4x2", 1, 256, [
         (W256, DATA, [(X(10), B, "FS"), (X(32), B, "FS")]),
