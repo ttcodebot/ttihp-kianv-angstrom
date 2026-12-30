@@ -34,6 +34,7 @@ module kianv_angstrom_soc #(
     output logic spi_cs_n_o,
     output logic spi_sclk_o,
     output logic spi_mosi_o,
+    input logic read_late_i,
     input logic [3:0] dq_i,
     output logic [3:0] dq_o,
     output logic [3:0] dq_oe_o
@@ -217,6 +218,7 @@ module kianv_angstrom_soc #(
       .nibble_valid_o(nibble_valid),
       .nibble_index_o(nibble_index),
       .sclk_en_o(sclk_en_o),
+      .late_i(read_late_i),
       .cs_n_o(cs_n_o),
       .dq_i(dq_i),
       .dq_o(dq_o),

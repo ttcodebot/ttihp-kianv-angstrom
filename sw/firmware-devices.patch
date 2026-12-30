@@ -1,0 +1,34 @@
+--- a/firmware/kianv_angstrom_sv32.c
++++ b/firmware/kianv_angstrom_sv32.c
+@@ -78,7 +78,8 @@
+             if (!(perm & (1u << access_type)))
+                 return page_fault;
+ 
+-            if (access_type == SV32_STORE && !is_context_ram(leaf))
++            if (access_type == SV32_STORE && !is_context_ram(leaf) &&
++                !(leaf >= 0x10500 && leaf < 0x10700))
+                 return access_fault;
+ 
+             unsigned updated = pte | PTE_A | (access_type == SV32_STORE ? PTE_D : 0);
+@@ -104,7 +105,8 @@
+         *translation = (ppn << PAGE_SHIFT) | perm;
+         return 0;
+     }
+-    unsigned read_only = ppn >= (romfs_base >> PAGE_SHIFT) && ppn < (romfs_end >> PAGE_SHIFT);
++    unsigned read_only = ppn >= (romfs_base >> PAGE_SHIFT) && ppn < (romfs_end >> PAGE_SHIFT) ||
++                         (ppn >= 0x20800 && ppn < 0x21000);
+     unsigned overlay = ppn >= (PSRAM_BASE >> PAGE_SHIFT) && ppn < (SV32_RAM_BASE >> PAGE_SHIFT);
+     if (overlay) {
+         if (user || access_type == SV32_STORE)
+@@ -116,6 +118,11 @@
+         if (access_type != SV32_LOAD)
+             return access_fault;
+         perm = TLB_R;
++    } else if (ppn >= 0x10500 && ppn < 0x10700) {
++        // GPIO and SPI: data accesses, as the page tables allow
++        if (access_type == SV32_FETCH)
++            return access_fault;
++        perm &= ~(unsigned)(TLB_X | TLB_MEGA);
+     } else {
+         return access_fault;
+     }

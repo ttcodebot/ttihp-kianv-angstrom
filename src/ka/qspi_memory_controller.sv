@@ -48,6 +48,7 @@ module qspi_memory_controller #(
     output logic [2:0] nibble_index_o,
     output logic sclk_en_o,
     output logic [3:0] cs_n_o,
+    input logic late_i,  // read data is taken one cycle later
     input logic [3:0] dq_i,
     output logic [3:0] dq_o,
     output logic [3:0] dq_oe_o
@@ -127,16 +128,18 @@ module qspi_memory_controller #(
   wire receive = state == QUAD_DATA && !write;
   wire [2:0] read_lane = {~phase_count[2:1], phase_count[0]};
   if (REGISTER_DQ) begin : pad_delay
-    logic capture, active;
-    logic [2:0] index;
+    logic capture, capture_late, active;
+    logic [2:0] index, index_late;
     always_ff @(posedge clk_i) begin
       active  <= reset_n_i && sclk_en;
       capture <= reset_n_i && receive;
       index   <= read_lane;
+      capture_late <= reset_n_i && capture;
+      index_late   <= index;
     end
     assign sclk_en_o = active;
-    assign nibble_valid_o = capture;
-    assign nibble_index_o = index;
+    assign nibble_valid_o = late_i ? capture_late : capture;
+    assign nibble_index_o = late_i ? index_late : index;
   end else begin : direct
     assign sclk_en_o = sclk_en;
     assign nibble_valid_o = receive;

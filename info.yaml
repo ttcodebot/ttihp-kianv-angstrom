@@ -49,8 +49,8 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "gpio_in0"
-  ui[1]: "gpio_in1"
+  ui[0]: "gpio_in0 (in reset: read_mode0)"
+  ui[1]: "gpio_in1 (in reset: read_mode1)"
   ui[2]: "spi_miso / gpio_in2"
   ui[3]: "uart_rx / gpio_in3"
   ui[4]: "gpio_in4"

@@ -40,7 +40,18 @@ module tt_um_kianv_angstrom (
 
   wire sclk_en;
   wire [3:0] select_n, dq_out, dq_oe;
-  wire [3:0] dq_in = {uio_in[5:4], uio_in[2:1]};
+  // Read data leaves the memory on a falling SCK (rising clk) and is taken
+  //   mode 0: 1 clk cycle later    round trip < T            (always works at a slow clock)
+  //   mode 1: 1.5 cycles later     0.5 T < round trip < 1.5 T
+  //   mode 2: 2 cycles later       T < round trip < 2 T
+  // where the round trip is clk -> SCK pin -> memory -> DQ pin -> register.
+  // The mode is taken from ui_in[1:0] while rst_n is low.
+  reg [1:0] read_mode;
+  reg [3:0] dq_half;
+  wire [3:0] dq_pins = {uio_in[5:4], uio_in[2:1]};
+  always @(posedge clk) if (!rst_n) read_mode <= ui_in[1:0];
+  always @(negedge clk) dq_half <= dq_pins;
+  wire [3:0] dq_in = read_mode == 2'd1 ? dq_half : dq_pins;
 
   kianv_angstrom_soc #(
       .CLK_HZ(40_000_000),
@@ -56,6 +67,7 @@ module tt_um_kianv_angstrom (
       .sclk_en_o(sclk_en),
       .mtime_tap_o(soc_out[7]),
       .cs_n_o(select_n),
+      .read_late_i(|read_mode),
       .dq_i(dq_in),
       .dq_o(dq_out),
       .dq_oe_o(dq_oe),
