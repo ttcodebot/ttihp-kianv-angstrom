@@ -65,7 +65,7 @@ cfg.update({
     "RUN_POST_GRT_DESIGN_REPAIR": True,
     "DESIGN_REPAIR_MAX_WIRE_LENGTH": 300,
     "SYNTH_STRATEGY": "AREA 0",  # there is timing to spare
-    "PL_TARGET_DENSITY_PCT": {"12T": 58, "8T-MIN": 58}.get(v, 72),
+    "PL_TARGET_DENSITY_PCT": {"12T": 54, "8T-MIN": 58}.get(v, 72),
     "FP_MACRO_HORIZONTAL_HALO": 6,  # no rows in the slots between macro columns
     # The stripes cross a band that the SRAM LEF obstructs but that has no Metal4 in the GDS;
     # OpenROAD reports it as a short. LVS checks the real power connections.
