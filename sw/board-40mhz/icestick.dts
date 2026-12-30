@@ -1,0 +1,72 @@
+// KianV Angstroem
+// Copyright (c) 2026 Hirosh Dabui
+// SPDX-License-Identifier: Apache-2.0
+
+/dts-v1/;
+
+#include "profile.h"
+
+/ {
+	model = "KianV iCEstick with Tiny Tapeout QSPI PMOD";
+	compatible = "kianv,hx1k";
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	chosen {
+		bootargs = "earlycon=sbi console=hvc0 loglevel=8 root=mtd:rootfs rootfstype=romfs ro init=/init";
+	};
+
+	memory@KIANV_BOARD_RAM_BASE {
+		device_type = "memory";
+		reg = <KIANV_BOARD_RAM_BASE 0x01000000>;
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		timebase-frequency = <(KIANV_BOARD_CLK_HZ / 64)>;
+
+		cpu@0 {
+			device_type = "cpu";
+			reg = <0>;
+			compatible = "kianv,angstrom", "riscv";
+			riscv,isa = "rv32ima_zicsr_zifencei";
+			riscv,isa-base = "rv32i";
+			riscv,isa-extensions = "i", "m", "a", "zicsr", "zifencei";
+			mmu-type = "riscv,sv32";
+
+			interrupt-controller {
+				compatible = "riscv,cpu-intc";
+				interrupt-controller;
+				#interrupt-cells = <1>;
+				#address-cells = <0>;
+			};
+		};
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		flash@KIANV_ROMFS_UNIT_ADDR {
+			compatible = "mtd-rom";
+			reg = <(KIANV_BOARD_NOR_BASE + 0x00400000) 0x00400000>;
+			bank-width = <4>;
+
+			partitions {
+				compatible = "fixed-partitions";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				partition@0 {
+					label = "rootfs";
+					reg = <0x00000000 0x00300000>;
+					read-only;
+				};
+			};
+		};
+	};
+};
