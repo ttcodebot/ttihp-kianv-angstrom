@@ -20,25 +20,12 @@ B = 3.78
 # name: (tiles, cache KB, TLB entries, macro placement)
 VARIANTS = {
     "12T": ("3x4", 4, 256, [
-        # Right column: the two data SRAMs face each other. Left column: the rest,
-        # next to the logic, so that no net has to cross a macro.
-        # Right column: the two data SRAMs face each other. Left column: the rest,
-        # next to the logic, so that no net has to cross a macro.
-        # Right column: the two data SRAMs face each other. Left column: the rest,
-        # next to the logic, so that no net has to cross a macro.
-        # Right column: the two data SRAMs face each other. Left column: the rest,
-        # next to the logic, so that no net has to cross a macro.
-        # Right column: the two data SRAMs face each other. Left column: the rest,
-        # next to the logic, so that no net has to cross a macro.
-        # Right column: the two data SRAMs face each other. Left column: the rest,
-        # next to the logic, so that no net has to cross a macro.
-        # Right column: the two data SRAMs face each other. Left column: the rest,
-        # next to the logic, so that no net has to cross a macro.
-        # Right column: the two data SRAMs face each other. Left column: the rest,
-        # next to the logic, so that no net has to cross a macro.
+        # Right column: the two data SRAMs face each other. Left column: both TLB SRAMs
+        # face the main logic area, both register SRAMs share the upper channel.
+        # No net has to cross a macro.
         (D4K, DATA, [(X(35), B, "FS"), (X(35), 370.0, "N")]),
-        (W256, TLB, [(X(13), B, "FS"), (X(13), 575.0, "N")]),
-        (R, REGS, [(X(13), 376.0, "N"), (X(13), 452.0, "FS")]),
+        (W256, TLB, [(X(13), B, "FS"), (X(13), 376.0, "N")]),
+        (R, REGS, [(X(13), 497.0, "FS"), (X(13), 620.0, "N")]),
     ]),
     "8T-1K": ("4x2", 1, 256, [
         (W256, DATA, [(X(10), B, "FS"), (X(32), B, "FS")]),
@@ -74,14 +61,18 @@ cfg.update({
     "MACROS": macros,
     "PDN_MACRO_CONNECTIONS": conns,
     "CLOCK_PERIOD": 25,
+    # Slow edges at the SRAM pins: buffer long wires, repair again on the real routes
+    "RUN_POST_GRT_DESIGN_REPAIR": True,
+    "DESIGN_REPAIR_MAX_WIRE_LENGTH": 300,
     "SYNTH_STRATEGY": "AREA 0",  # there is timing to spare
-    "PL_TARGET_DENSITY_PCT": {"12T": 54, "8T-MIN": 58}.get(v, 72),
+    "PL_TARGET_DENSITY_PCT": {"12T": 58, "8T-MIN": 58}.get(v, 72),
     "FP_MACRO_HORIZONTAL_HALO": 6,  # no rows in the slots between macro columns
     # The stripes cross a band that the SRAM LEF obstructs but that has no Metal4 in the GDS;
     # OpenROAD reports it as a short. LVS checks the real power connections.
     "RUN_IRDROP_REPORT": False,
     "DRT_OPT_ITERS": 40,
     "DRT_ANTENNA_REPAIR_ITERS": 0,
+    "GRT_ANTENNA_REPAIR_MARGIN": 30,
     "GRT_ADJUSTMENT": 0.05,
     "CLOCK_UNCERTAINTY_CONSTRAINT": 0.1,
     "FP_MACRO_VERTICAL_HALO": 4,
